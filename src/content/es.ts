@@ -44,7 +44,7 @@ export const es: Dictionary = {
     stats: {
       weight: "peso por tarjeta en Cual Pinta",
       commits: "commits en FyteStudios",
-      products: "productos propios en producción",
+      products: "productos propios",
       since: "programando productos reales",
     },
   },
