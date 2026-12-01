@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Portfolio
 
-## Getting Started
+Personal developer portfolio for Daniel Pecora. Next.js (App Router), Tailwind CSS, TypeScript. Bilingual (ES default, EN), dark-only.
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000 (redirects to /es or /en)
+npm run lint
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where things live
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `src/content/{es,en}.ts` - all translatable copy. Both implement the `Dictionary` type in `types.ts`, so a missing key fails type checking.
+- `src/data/portfolio.ts` - language-independent data: projects, stats, experience, process steps.
+- `src/config/site.ts` - `siteUrl`, contact links, `cvUrl`.
+- `src/proxy.ts` - redirects `/` (and any path without a locale) to `/es` or `/en` using `Accept-Language`.
+- `src/app/[lang]/` - the localized page, layout, metadata and OG image.
+- `src/components/{sections,ui,seo}` - presentational components.
+- `src/app/globals.css` - color and font tokens (Tailwind theme).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Before deploying
 
-## Learn More
+`siteUrl` in `src/config/site.ts` is a placeholder (`https://portfolio.vercel.app`). Set the real domain there or via `NEXT_PUBLIC_SITE_URL`.
 
-To learn more about Next.js, take a look at the following resources:
+## Add the CV PDF
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Put the file in `public/`, e.g. `public/cv-daniel-pecora.pdf`.
+2. Set `cvUrl: "/cv-daniel-pecora.pdf"` in `src/config/site.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The "CV" button is hidden while `cvUrl` is `null`.
 
-## Deploy on Vercel
+## Add project images
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Put the screenshot in `public/projects/`, e.g. `public/projects/miagendita.png`.
+2. Add `image: { src: "/projects/miagendita.png", width: 1600, height: 900 }` to the project in `src/data/portfolio.ts`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Cards render without an image area when `image` is absent.

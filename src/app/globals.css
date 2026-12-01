@@ -1,26 +1,202 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Dark-only site on a deep violet base. All colors are theme tokens
+ * (bg-bg, text-muted, border-line, ...).
+ *
+ * Palette system:
+ * - amber (accent): primary accent, complement of the violet base. CTAs,
+ *   active layer pills, trace nodes.
+ * - mint (ok): "done / production" states. CI checks, 200 OK, end of the trace.
+ * - violet: decoration only (glow, inactive trace line, hover borders).
+ * - text tokens (fg / muted / subtle) are all >= 4.5:1 on every surface.
+ */
+@theme {
+  --color-bg: #100d17;
+  --color-surface: #17131f;
+  --color-surface-2: #1c1726;
+  --color-surface-3: #221c2e;
+  --color-line: #2a2337;
+  --color-line-strong: #362d47;
+  --color-fg: #efecf5;
+  --color-muted: #aea8bf;
+  --color-subtle: #918aa5;
+  --color-accent: #f5b13d;
+  --color-accent-hover: #ffd27f;
+  --color-ok: #5eead4;
+  --color-violet: #8b6cff;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* Language bar segments: distinct hues and lightness, none violet. */
+  --color-lang-1: #f5b13d;
+  --color-lang-2: #5eead4;
+  --color-lang-3: #f0719b;
+  --color-lang-4: #3b82c4;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --animate-marquee: marquee 40s linear infinite;
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
   }
+
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Trace line: a vertical line down the gutter of the main column.
+ * Static fallback: amber at the top, violet in the middle, mint at the end.
+ * With scroll-driven animations, the amber part fills as the page scrolls
+ * (transform only, no scroll listeners).
+ * ------------------------------------------------------------------------- */
+.trace {
+  position: relative;
+}
+
+.trace::before,
+.trace::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 40px;
+  bottom: 40px;
+  width: 2px;
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.trace::before {
+  background: linear-gradient(
+    to bottom,
+    var(--color-accent) 0,
+    color-mix(in srgb, var(--color-violet) 45%, transparent) 18%,
+    color-mix(in srgb, var(--color-violet) 45%, transparent) 82%,
+    var(--color-ok) 100%
+  );
+}
+
+@media (max-width: 820px) {
+  .trace::before,
+  .trace::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .trace::before {
+      background: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--color-violet) 45%, transparent) 0,
+        color-mix(in srgb, var(--color-violet) 45%, transparent) 88%,
+        var(--color-ok) 100%
+      );
+    }
+    .trace::after {
+      background: linear-gradient(
+        to bottom,
+        var(--color-accent) 0,
+        var(--color-accent) 88%,
+        var(--color-ok) 100%
+      );
+      transform-origin: top;
+      transform: scaleY(0);
+      animation: trace-fill linear both;
+      animation-timeline: scroll(root);
+    }
+    @keyframes trace-fill {
+      to {
+        transform: scaleY(1);
+      }
+    }
+  }
+}
+
+/* Sticky node in the gutter. Filled (lit) by default; before its section has
+ * entered the view it is hollow, but only once JS has enabled motion. */
+.trace-dot {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+.trace-label {
+  color: var(--color-accent);
+  transition: color 0.3s ease;
+}
+.trace-dot[data-tone="ok"] {
+  background: var(--color-ok);
+  border-color: var(--color-ok);
+}
+.trace-label[data-tone="ok"] {
+  color: var(--color-ok);
+}
+html[data-motion="on"] .trace-row:not([data-lit]) .trace-dot {
+  background: var(--color-bg);
+  border-color: var(--color-violet);
+}
+html[data-motion="on"] .trace-row:not([data-lit]) .trace-label {
+  color: var(--color-subtle);
+}
+
+/* ---------------------------------------------------------------------------
+ * Progressive reveal. Elements are only hidden after an inline script marks
+ * <html data-motion="on"> (and never under prefers-reduced-motion), so SSR
+ * content and no-JS users always see everything. Only opacity and transform
+ * animate, so there is no layout shift. The failsafe animation reveals
+ * anything still hidden after 4s in case the observer never runs.
+ * ------------------------------------------------------------------------- */
+html[data-motion="on"] [data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
+  transition-delay: calc(min(var(--i, 0), 8) * 70ms);
+  animation: reveal-failsafe 0s 4s forwards;
+}
+html[data-motion="on"] [data-reveal][data-revealed] {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+@keyframes reveal-failsafe {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
